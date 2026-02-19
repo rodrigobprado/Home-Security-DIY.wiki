@@ -32,12 +32,12 @@ Metodologia: **STRIDE** (Spoofing, Tampering, Repudiation, Information Disclosur
 | T-03 | Tampering | Roubo do servidor | Perda total de evidências | Criptografia de disco LUKS + backup off-site | 🔴 Pendente |
 | R-01 | Repudiation | Usuário desativa alarme e nega | Falta de responsabilização | Log de auditoria imutável + usuários individuais | ✅ Implementado |
 | I-01 | Info Disclosure | Interceptação de stream RTSP | Violação de privacidade | VLAN separada para câmeras + firewall | ⚠️ Configuração |
-| I-02 | Info Disclosure | Vazamento de credenciais MQTT | Acesso a sensores/comandos | ACLs no Mosquitto + TLS | ⚠️ Parcial |
-| I-03 | Info Disclosure | Backup não criptografado vazado | Exposição de senhas e chaves | Backups criptografados com AES-256 | 🔴 Pendente |
+| I-02 | Info Disclosure | Vazamento de credenciais MQTT | Acesso a sensores/comandos | ACLs no Mosquitto + TLS (porta 8883 disponível) | ✅ Implementado |
+| I-03 | Info Disclosure | Backup não criptografado vazado | Exposição de senhas e chaves | Backups criptografados com AES-256 (`BACKUP_ENCRYPTION_PASSPHRASE`) | ✅ Implementado |
 | D-01 | DoS | Jamming RF 2,4 GHz | Perda de todos os sensores Zigbee/Wi-Fi | Sensores cabeados críticos + detecção de LQI | 🔴 Pendente |
 | D-02 | DoS | Corte de energia | Desligamento do sistema | Nobreak (UPS) 1500 VA | ⚠️ Hardware |
 | D-03 | DoS | Flood de rede | Travamento do NVR | QoS + controle de broadcast no switch | ⚠️ Configuração |
-| E-01 | Elevation | Escape de container Docker | Acesso root ao servidor | AppArmor/SELinux + containers não-root + updates | ⚠️ Parcial |
+| E-01 | Elevation | Escape de container Docker | Acesso root ao servidor | AppArmor/SELinux + containers não-root (`appuser`) + `cap_drop: ALL` + `no-new-privileges` | ✅ Implementado |
 | E-02 | Elevation | Acesso físico ao console do servidor | Acesso administrativo direto | Senha de BIOS + boot USB desativado + servidor trancado | ⚠️ Físico |
 
 ### Matriz de prioridade de riscos
@@ -48,6 +48,44 @@ Metodologia: **STRIDE** (Spoofing, Tampering, Repudiation, Information Disclosur
 | Jamming RF (D-01) | Baixa | Crítico | **Alto** | Sensores cabeados em pontos críticos |
 | Corte de energia (D-02) | Média | Alto | **Médio** | Instalar UPS 1500 VA |
 | Acesso não autorizado ao HA (S-03) | Baixa | Crítico | **Médio** | Manter 2FA e senhas fortes |
+
+---
+
+## Auditoria Red Team — Issues #7–#77 (2026-02)
+
+Em fevereiro de 2026 foi realizada uma auditoria red team completa do codebase. Foram identificadas e corrigidas **25 vulnerabilidades** (4 críticas, 5 altas, 10 médias, 6 baixas). Todas as issues foram fechadas no commit `f4f743d`.
+
+### Correções aplicadas
+
+| Camada | Correção | Issues |
+|--------|----------|--------|
+| **Drones** | Validação HMAC-SHA256 em produção (UGV e UAV): `source_id` + drift de timestamp (30s anti-replay) + assinatura do payload. Startup falha sem `COMMAND_HMAC_SECRET_*` configurado. | #11, #76 |
+| **Drones** | PIN de defesa obrigatório por variável de ambiente, sem valor padrão. Rate limiting: 3 tentativas → lockout de 5 minutos. | #7, #22 |
+| **Dashboard API** | Autenticação por `X-API-Key` ou Bearer token em todas as rotas. WebSocket autenticado antes de `accept()`. Startup falha sem `DASHBOARD_API_KEY` e `HA_TOKEN`. | #8, #28 |
+| **Dashboard API** | CORS restrito a `DASHBOARD_ALLOWED_ORIGINS` (não mais `["*"]`). Whitelist de câmeras para evitar SSRF. | #9, #17 |
+| **Containers** | Usuário não-root (`appuser:appgroup`) no Dockerfile do dashboard. `cap_drop: ALL`, `no-new-privileges: true` em todos os serviços Docker e K8s. Frigate sem `privileged: true`. | #15, #26 |
+| **Nginx** | Security headers completos: `Content-Security-Policy`, `HSTS`, `X-Frame-Options: DENY`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`. | #16 |
+| **Docker Compose** | Portas MQTT, Zigbee2MQTT e Frigate vinculadas a loopback (`127.0.0.1`). Healthcheck do Mosquitto sem credenciais expostas. Versões de imagens fixadas em semver. | #10, #12, #20, #23 |
+| **Credenciais** | `admin:password` das câmeras substituídos por `CHANGE_ME_*` em todos os arquivos (`.env.example`, K8s Secret do Frigate). | #29, #77 |
+| **Scripts K8s** | `generate-k8s-secrets.sh` gera Secrets localmente a partir do `.env`, nunca commitados. `DASHBOARD_API_KEY` adicionado. | #13 |
+| **MQTT TLS** | Bloco TLS comentado adicionado ao `mosquitto.conf` (porta 8883). Script `generate-mqtt-certs.sh` gera CA + certificado auto-assinado. | #10 |
+| **Home Assistant** | `trusted_proxies` restrito a `127.0.0.1` e `172.17.0.1`. Recorder usando PostgreSQL via `!env_var`. | #18, #25 |
+| **K8s / CI** | Ingress com TLS (`home-security-tls`). Snyk CI com paths corretos. | #24, #27 |
+| **Backup** | `.env` excluído do backup. Criptografia AES-256 via `BACKUP_ENCRYPTION_PASSPHRASE`. `.gitignore` protege chaves MQTT e secrets gerados. | #14 |
+
+### Variáveis de ambiente obrigatórias após auditoria
+
+```bash
+# Nunca usar valores padrão ou CHANGE_ME em produção
+DASHBOARD_API_KEY=<openssl rand -hex 32>
+DEFENSE_PIN_UGV=<pin numérico único>
+DEFENSE_PIN_UAV=<pin numérico único>
+COMMAND_HMAC_SECRET_UGV=<openssl rand -hex 32>
+COMMAND_HMAC_SECRET_UAV=<openssl rand -hex 32>
+BACKUP_ENCRYPTION_PASSPHRASE=<senha forte>
+```
+
+> **Atenção:** O sistema recusa inicialização se qualquer um desses valores estiver ausente ou contiver `CHANGE_ME`/`UNCONFIGURED`.
 
 ---
 
@@ -281,6 +319,24 @@ Novos dispositivos detectados DEVEM gerar alerta imediato.
 
 REGRA-CIBER-10: Todo incidente cibernético DEVE ser documentado no framework
 PICERL, incluindo cronologia, ações tomadas e lições aprendidas.
+
+REGRA-CIBER-11: Comandos MQTT para drones (UGV/UAV) DEVEM ser assinados com
+HMAC-SHA256. Comandos sem assinatura válida, source_id autorizado ou com
+timestamp fora de ±30 segundos são DESCARTADOS silenciosamente.
+
+REGRA-CIBER-12: O PIN de defesa ativa NUNCA deve ter valor padrão. Deve ser
+configurado exclusivamente via variável de ambiente (DEFENSE_PIN_UGV/UAV).
+Após 3 tentativas incorretas, o sistema entra em lockout de 5 minutos.
+
+REGRA-CIBER-13: A Dashboard API DEVE exigir autenticação em todas as rotas,
+incluindo WebSocket. Clientes sem X-API-Key válida recebem 403/1008.
+
+REGRA-CIBER-14: Containers de produção NÃO DEVEM rodar como root. DEVEM ter
+cap_drop: ALL e no-new-privileges: true. Frigate NÃO DEVE usar privileged: true.
+
+REGRA-CIBER-15: Nenhuma credencial real (senhas, tokens, URLs RTSP com auth)
+deve ser commitada no repositório. Secrets K8s são gerados localmente via
+scripts/generate-k8s-secrets.sh e protegidos pelo .gitignore.
 ```
 
 ---

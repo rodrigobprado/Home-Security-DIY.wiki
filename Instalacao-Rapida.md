@@ -35,7 +35,21 @@ docker compose ps
 | `MQTT_USER` / `MQTT_PASSWORD` | Credenciais MQTT |
 | `HA_HOST` | IP do host onde o Home Assistant roda |
 | `HA_TOKEN` | Long-lived access token do Home Assistant |
-| `FRIGATE_CAM_*_URL` | URLs RTSP das câmeras |
+| `DASHBOARD_API_KEY` | Chave de API do dashboard (`openssl rand -hex 32`) |
+| `FRIGATE_CAM_*_URL` | URLs RTSP das câmeras (com credenciais reais de cada câmera) |
+| `DEFENSE_PIN_UGV` | PIN de defesa do UGV (obrigatório se UGV em uso) |
+| `DEFENSE_PIN_UAV` | PIN de defesa do UAV (obrigatório se UAV em uso) |
+| `COMMAND_HMAC_SECRET_UGV` | Secret HMAC para comandos MQTT do UGV (`openssl rand -hex 32`) |
+| `COMMAND_HMAC_SECRET_UAV` | Secret HMAC para comandos MQTT do UAV (`openssl rand -hex 32`) |
+
+> **Atenção de segurança:** Substitua **todos** os valores `CHANGE_ME_*` antes de subir o stack. O sistema recusa inicializar com valores padrão ou em branco.
+
+```bash
+# Gerar secrets seguros rapidamente
+echo "DASHBOARD_API_KEY=$(openssl rand -hex 32)"
+echo "COMMAND_HMAC_SECRET_UGV=$(openssl rand -hex 32)"
+echo "COMMAND_HMAC_SECRET_UAV=$(openssl rand -hex 32)"
+```
 
 ### URLs de acesso
 
@@ -77,8 +91,16 @@ Adicione ao DNS local ou `/etc/hosts`:
 ```bash
 # Docker Compose
 docker compose ps                          # todos healthy
+
+# Health (sem autenticação)
 curl http://localhost:8000/health          # {"status":"ok"}
-curl http://localhost:8000/api/sensors     # lista de entidades HA
+
+# API protegida (exige DASHBOARD_API_KEY)
+API_KEY=$(grep DASHBOARD_API_KEY src/.env | cut -d= -f2)
+curl -H "X-API-Key: $API_KEY" http://localhost:8000/api/sensors     # lista de entidades HA
+
+# Verificar security headers do nginx
+curl -I http://localhost:3000 | grep -E "X-Frame|Content-Security|Strict-Transport"
 
 # K3s
 kubectl get pods -n home-security          # todos Running
@@ -93,7 +115,9 @@ kubectl logs -n home-security deployment/dashboard-api
 | Frigate sem stream | URL RTSP incorreta | Verificar `FRIGATE_CAM_*_URL` no `.env` |
 | Zigbee offline | Dongle USB não detectado | Verificar `/dev/ttyUSB*` + permissões |
 | Dashboard sem dados | `HA_TOKEN` inválido ou expirado | Gerar novo token no perfil do HA |
+| Dashboard API retorna 403 | `DASHBOARD_API_KEY` ausente ou errado | Verificar `DASHBOARD_API_KEY` no `.env` e usar header `X-API-Key` |
 | MQTT sem conexão | Credenciais incorretas | Verificar `MQTT_USER`/`MQTT_PASSWORD` |
+| UGV/UAV rejeitam comandos | `COMMAND_HMAC_SECRET_*` não configurado | Verificar variáveis no `.env` e `docker-compose.ugv.yml` |
 | K8s pods em `Pending` | Recurso insuficiente | `kubectl describe pod <nome>` |
 
 ```bash

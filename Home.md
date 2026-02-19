@@ -39,6 +39,16 @@ O projeto combina automação, vídeo inteligente, sensores e drones para segura
 | #1 | Persistência dos dados (PostgreSQL) | ✅ Concluído |
 | #2 | Dashboard operacional (FastAPI + React) | ✅ Concluído |
 
+## Atualizações recentes (Fev/2026)
+
+- Autenticação obrigatória por `X-API-Key`/Bearer na Dashboard API (REST e WebSocket).
+- CI com validação Kubernetes via `kubeconform` (sem dependência de cluster).
+- Workflow Snyk com execução condicional quando `SNYK_TOKEN` não está configurado.
+- Testes backend do dashboard adicionados ao pipeline (`backend-quality`).
+- Observabilidade WebSocket: endpoint `GET /api/services/ws-metrics`.
+- Política de retenção de alertas com script de limpeza (`scripts/cleanup_alerts.py`).
+- Validação automática de links Markdown no CI (`docs-links`).
+
 ## Documentação no repositório
 
 - `README.md` — visão geral e quickstart

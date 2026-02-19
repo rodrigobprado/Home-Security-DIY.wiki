@@ -34,7 +34,7 @@ O sistema expõe APIs REST, WebSocket e MQTT para comunicação entre componente
 | Frigate RTSP restream | RTSP | 8554 | Nenhuma (VLAN) |
 | Mosquitto MQTT | TCP | 1883 | Usuário/senha |
 | Zigbee2MQTT REST | HTTP/JSON | 8080 | Nenhuma (VLAN) |
-| Dashboard API | HTTP/JSON | 8000 | — |
+| Dashboard API | HTTP/JSON | 8000 | `X-API-Key` ou Bearer |
 
 ---
 
@@ -251,7 +251,9 @@ Usada pelo dashboard para atualizações em tempo real sem polling.
 ## Dashboard API
 
 **Base URL**: `http://<HOST>:8000`
-Documentação interna da API desenvolvida na Issue #2.
+**Autenticação obrigatória**:
+- `X-API-Key: <DASHBOARD_API_KEY>`
+- ou `Authorization: Bearer <DASHBOARD_API_KEY>`
 
 | Método | Rota | Descrição |
 |--------|------|-----------|
@@ -262,7 +264,22 @@ Documentação interna da API desenvolvida na Issue #2.
 | `GET` | `/api/cameras/{name}/snapshot` | Snapshot Frigate (proxy) |
 | `GET` | `/api/alerts` | Histórico paginado (PostgreSQL) |
 | `GET` | `/api/services/status` | Health dos serviços |
+| `GET` | `/api/services/ws-metrics` | Métricas operacionais de WebSocket |
 | `GET` | `/api/map/devices` | Posições dos dispositivos no mapa |
+
+### Exemplos de acesso
+
+```bash
+curl -H "X-API-Key: ${DASHBOARD_API_KEY}" \
+  http://localhost:8000/api/services/status
+```
+
+```bash
+# WebSocket autenticado por query string
+ws://localhost:8000/ws?api_key=${DASHBOARD_API_KEY}
+```
+
+Em ambiente Docker, o frontend injeta `X-API-Key` no proxy Nginx para `/api/*` e `/ws`.
 
 ---
 

@@ -65,13 +65,13 @@ Verifica: sintaxe válida, interpolação de variáveis de ambiente, referência
 ### 3. Validação dos manifests Kubernetes
 
 ```bash
-# Kustomize build
-kustomize build k8s/overlays/staging/
-kustomize build k8s/overlays/production/
+# Build via kubectl kustomize
+kubectl kustomize k8s/overlays/staging/ > /tmp/staging-manifests.yaml
+kubectl kustomize k8s/overlays/production/ > /tmp/production-manifests.yaml
 
-# Dry-run
-kubectl apply -k k8s/overlays/staging/ --dry-run=client
-kubectl apply -k k8s/overlays/production/ --dry-run=client
+# Validação de schema (sem cluster)
+kubeconform -strict -summary -ignore-missing-schemas /tmp/staging-manifests.yaml
+kubeconform -strict -summary -ignore-missing-schemas /tmp/production-manifests.yaml
 ```
 
 ### 4. Verificação de variáveis de ambiente
@@ -89,7 +89,7 @@ done
 ./scripts/validate-configs.sh
 ```
 
-Executa: yamllint → docker compose config → kustomize build → shellcheck → verificação de variáveis.
+Executa: yamllint → docker compose config → `kubectl kustomize` → shellcheck → verificação de variáveis.
 
 ---
 
@@ -155,7 +155,7 @@ Execute após cada deploy em ambiente real:
 - [ ] VPN WireGuard permite acesso remoto ao HA
 - [ ] Logs de eventos registrados com timestamp correto
 - [ ] `curl http://localhost:8000/health` retorna `{"status":"ok"}`
-- [ ] `curl http://localhost:8000/api/sensors` retorna lista de entidades
+- [ ] `curl -H "X-API-Key: $DASHBOARD_API_KEY" http://localhost:8000/api/sensors` retorna lista de entidades
 
 ### Testes de resiliência
 
@@ -180,15 +180,17 @@ Execute após cada deploy em ambiente real:
 |-----|-----------|--------------|
 | `lint-yaml` | yamllint | Todos os YAML do repositório |
 | `validate-compose` | docker compose config | Docker Compose + variáveis |
-| `validate-k8s` | kustomize + kubectl | Manifests Kubernetes |
+| `validate-k8s` | kubectl kustomize + kubeconform | Manifests Kubernetes (schema) |
 | `lint-shell` | shellcheck | Scripts .sh |
+| `docs-links` | script local | Links Markdown internos |
+| `frontend-quality` | eslint + vitest | Qualidade e testes do frontend |
+| `backend-quality` | pytest | Testes backend do dashboard |
 
 Ver `.github/workflows/validate.yml` para implementação completa.
 
-**Pipeline de segurança (planejado):**
-- Scan de imagens Docker com `trivy`
-- Verificação de secrets expostos com `gitleaks`
-- Audit de dependências
+**Pipeline de segurança:**
+- Workflow `Snyk Security` com execução condicional quando `SNYK_TOKEN` está disponível.
+- Scans de SAST, SCA, IaC e imagens de container (modo não-bloqueante em cenários sem secret).
 
 ---
 

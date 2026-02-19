@@ -53,11 +53,13 @@
 
 ### Camada de apresentação
 - **Dashboard API** (FastAPI/Python 3.12):
+  - Autenticação obrigatória via `X-API-Key` ou `Authorization: Bearer <API_KEY>`
   - WebSocket `/ws`: fan-out em tempo real de eventos do Home Assistant
   - `GET /api/sensors`: estados de entidades
   - `GET /api/cameras/{name}/snapshot`: proxy de snapshots Frigate
   - `GET /api/alerts`: histórico paginado do PostgreSQL
   - `GET /api/services/status`: saúde dos serviços
+  - `GET /api/services/ws-metrics`: métricas operacionais de fan-out/drops WS
   - `GET /api/map/devices`: posições dos dispositivos no mapa
 - **Dashboard Frontend** (React 18 + Vite + Tailwind CSS):
   - Modo completo (`/`): grid 3 colunas com todos os widgets

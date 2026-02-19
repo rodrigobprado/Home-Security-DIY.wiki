@@ -32,3 +32,4 @@
 **Status das Issues**
 - ✅ PostgreSQL (Issue #1)
 - ✅ Dashboard (Issue #2)
+- ✅ Wiki completa (Issue #5)

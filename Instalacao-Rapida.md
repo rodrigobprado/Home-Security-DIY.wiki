@@ -85,7 +85,71 @@ kubectl get pods -n home-security          # todos Running
 kubectl logs -n home-security deployment/dashboard-api
 ```
 
-## Guias detalhados
+## Solução de Problemas Comuns
+
+| Sintoma | Causa provável | Solução |
+|---------|----------------|---------|
+| Container não sobe | Variável de ambiente faltando | Comparar `.env` com `.env.example` |
+| Frigate sem stream | URL RTSP incorreta | Verificar `FRIGATE_CAM_*_URL` no `.env` |
+| Zigbee offline | Dongle USB não detectado | Verificar `/dev/ttyUSB*` + permissões |
+| Dashboard sem dados | `HA_TOKEN` inválido ou expirado | Gerar novo token no perfil do HA |
+| MQTT sem conexão | Credenciais incorretas | Verificar `MQTT_USER`/`MQTT_PASSWORD` |
+| K8s pods em `Pending` | Recurso insuficiente | `kubectl describe pod <nome>` |
+
+```bash
+# Verificar logs de um serviço específico
+docker compose logs -f dashboard-api
+
+# Reiniciar um serviço
+docker compose restart homeassistant
+
+# Ver todos os containers e status
+docker compose ps
+```
+
+## Guias Detalhados
 
 - Docker: `src/docs/QUICK_START.md`
 - K3s: `k8s/docs/K3S_SETUP.md`
+
+## Contribuindo com o Projeto
+
+### Estrutura do repositório
+
+```
+Home-Security-DIY/
+├── src/            # Docker Compose stack (desenvolvimento)
+├── k8s/            # Kubernetes/K3s stack (produção)
+├── docs/           # Documentação técnica e ADRs
+├── prd/            # Product Requirements Documents
+├── scripts/        # Scripts de automação e validação
+└── .github/        # CI/CD com GitHub Actions
+```
+
+### Fluxo de contribuição
+
+```bash
+# 1. Fork e clone
+git clone https://github.com/rodrigobprado/Home-Security-DIY.git
+
+# 2. Criar branch
+git checkout -b feat/descricao-curta
+
+# 3. Fazer alterações
+
+# 4. Validar
+./scripts/validate-configs.sh
+
+# 5. Commit (Conventional Commits)
+git commit -m "feat: adiciona suporte a sensor X"
+
+# 6. Abrir Pull Request
+```
+
+### Nomenclatura de dispositivos
+
+| Tipo | Formato | Exemplo |
+|------|---------|---------|
+| Sensor de porta | `sensor_porta_{local}` | `sensor_porta_entrada` |
+| Câmera | `cam_{local}` | `cam_entrada` |
+| Sirene | `sirene_{tipo}` | `sirene_interna` |

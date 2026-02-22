@@ -264,26 +264,11 @@ REGRA-DRONE-10: Whitelist de pessoas autorizadas deve ser configurável.
 
 ---
 
-## Guias de Montagem
-
-Guias práticos com BOM, diagramas de wiring, pinout e instruções passo a passo:
-
-| Plataforma | Arquivo | Status |
-|-----------|---------|--------|
-| **UGV** — drone terrestre | `docs/GUIA_MONTAGEM_UGV.md` | ✅ Disponível (T-044) |
-| **UAV** — drone aéreo | `docs/GUIA_MONTAGEM_UAV.md` | ✅ Disponível (T-045, PR #109) |
-
-**GUIA_MONTAGEM_UAV.md** cobre: BOM (~R$ 3.3k), diagrama de potência Mermaid, tabelas de pinout FC↔GPS/RC/TFMini/RPi, spindle de motores CCW/CW, 7 passos de montagem, parâmetros PX4 essenciais, calibrações obrigatórias, troubleshooting e checklist pré-voo.
-
----
-
 ## Referências
 
 - `docs/ARQUITETURA_DRONES_AUTONOMOS.md` — fonte principal desta página
 - `docs/ARQUITETURA_HARDWARE_UGV.md` — especificações detalhadas do UGV
 - `docs/ARQUITETURA_HARDWARE_UAV.md` — especificações detalhadas do UAV
-- `docs/GUIA_MONTAGEM_UGV.md` — guia de montagem e wiring do UGV (T-044)
-- `docs/GUIA_MONTAGEM_UAV.md` — guia de montagem e wiring do UAV (T-045)
 - `docs/LEGAL_AND_ETHICS.md` — aspectos legais e éticos
 - `prd/PRD_AUTONOMOUS_DRONES.md` — requisitos detalhados
 - [PX4 Autopilot](https://px4.io/) | [ROS2](https://docs.ros.org/) | [Nav2](https://nav2.org/)

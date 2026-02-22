@@ -188,11 +188,34 @@ Este documento registra as principais decisões de design do projeto, incluindo 
 
 ---
 
+## ADR-010 — Matriz de Protocolos por Tipo de Dispositivo
+
+**Decisão**: Cada tipo de dispositivo usa o protocolo mais adequado às suas necessidades de consumo, largura de banda, alcance e segurança. Não existe "um protocolo para tudo".
+
+**Tabela de decisão** (atualizada em 2026-02):
+
+| Tipo de Dispositivo | Protocolo Recomendado | Justificativa |
+|---|---|---|
+| Sensores de abertura/movimento/temperatura | **Zigbee 3.0** | Baixo consumo, mesh, sem nuvem, suporte amplo no Brasil |
+| Câmeras IP indoor/outdoor | **Wi-Fi ou PoE** | Largura de banda necessária para stream RTSP |
+| Câmeras em áreas sem cabeamento | **Wi-Fi 5 GHz** | Flexibilidade de instalação |
+| Fechaduras eletrônicas | **Z-Wave** | Interoperabilidade certificada, segurança maior que Wi-Fi |
+| Sensores legados / controles remotos | **433 MHz** | Compatibilidade retroativa (somente leitura, sem envio de comandos) |
+| Drones UGV/UAV (primário) | **Wi-Fi 5 GHz + MQTT** | Baixa latência, integração direta com broker |
+| Drones UGV/UAV (failover) | **LoRa 915 MHz** | Longo alcance, resistente a jamming Wi-Fi |
+| Sensores rurais de perímetro longo | **LoRa / Meshtastic** | Alcance de quilômetros sem infraestrutura Wi-Fi |
+| Novos dispositivos (futuro) | **Matter / Thread** | Avaliar quando ecossistema BR estiver maduro (ver ADR-004) |
+
+**Observação sobre Z-Wave**: Embora menos disponível no Brasil para sensores genéricos (ADR-003), Z-Wave é a escolha correta para fechaduras eletrônicas pela certificação de interoperabilidade e maior segurança contra replay attacks.
+
+---
+
 ## Referências
 
 - `docs/MATTER_THREAD_EVALUATION.md` — análise completa Matter/Thread
 - `docs/COMMERCIAL_ALTERNATIVES.md` — alternativas comerciais por subsistema
 - `docs/ARQUITETURA_TECNICA.md` — stack técnico detalhado
 - `docs/adr/` — Architecture Decision Records formais
+- `rules/RULES_TECHNICAL.md` — matriz de protocolos e hardware por cenário
 - [Arquitetura](Arquitetura) — visão geral do sistema
 - [Segurança e Compliance](Seguranca-e-Compliance) — regras derivadas das decisões

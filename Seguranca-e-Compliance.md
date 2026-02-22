@@ -341,6 +341,26 @@ scripts/generate-k8s-secrets.sh e protegidos pelo .gitignore.
 
 ---
 
+## Normas e Regulamentações (compliance físico)
+
+Pesquisa realizada em 2026-02 por Agente_Pesquisador_Normas — detalhes completos em `standards/STANDARDS_TO_RESEARCH.md`.
+
+| Norma / Tema | Aplicação no Projeto | Status |
+|---|---|---|
+| **ISO/IEC 27001:2022** | Controles de SGSI para IoT residencial (inventário, configs, logs, anti-malware) | ✅ Pesquisado |
+| **LGPD (Lei 13.709/2018)** | Câmeras de segurança — dados pessoais, retenção 30 dias, avisos obrigatórios | ✅ Pesquisado |
+| **NBR 9050:2020** | Acessibilidade do dashboard (contraste 4,5:1, alvos 44px, ARIA labels) | ✅ Pesquisado |
+| **NBR 15777** (portões) | Automação de portão: sensor anti-esmagamento obrigatório antes de fechar | ✅ Pesquisado |
+| **Concertinas** | Regulamentação municipal — verificar prefeitura local; responsabilidade civil | ✅ Pesquisado |
+| **Paisagismo defensivo (CPTED)** | Eliminar pontos cegos, plantas espinhosas em janelas, iluminação com sensor | ✅ Pesquisado |
+| **UGV (ISO 13482)** | Robôs móveis: parada de emergência, velocidade ≤1,5 m/s, sinalização obrigatória | ✅ Pesquisado |
+| **Bateria LiPo (IATA DGR / NBR 10004)** | <100 Wh: sem restrição doméstica; descarte em ponto de coleta eletrônica | ✅ Pesquisado |
+| **ANAC/SISANT/DECEA** | UAV >250 g: registro obrigatório; operação UAV de segurança = não-recreativa | ✅ Pesquisado |
+
+> Ver `standards/STANDARDS_TO_RESEARCH.md` para detalhes de cada norma, requisitos e referências legislativas.
+
+---
+
 ## Documentos de Referência
 
 | Documento | Conteúdo |
@@ -350,6 +370,7 @@ scripts/generate-k8s-secrets.sh e protegidos pelo .gitignore.
 | `docs/HARDENING_ANTI_TAMPER.md` | Criptografia de disco, BIOS, proteção física |
 | `docs/LEGAL_AND_ETHICS.md` | Regulamentações e aspectos éticos |
 | `docs/RESILIENCIA_E_MODOS_DEGRADADOS.md` | Modos degradados e proteção anti-tamper |
+| `standards/STANDARDS_TO_RESEARCH.md` | Normas completas pesquisadas (LGPD, ANAC, LiPo, CPTED, UGV, portões) |
 
 ## Links da Wiki
 

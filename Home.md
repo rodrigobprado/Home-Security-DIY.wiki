@@ -39,33 +39,29 @@ O projeto combina automação, vídeo inteligente, sensores e drones para segura
 | #1 | Persistência dos dados (PostgreSQL) | ✅ Concluído |
 | #2 | Dashboard operacional (FastAPI + React) | ✅ Concluído |
 
-## Auditoria PM — 18 Issues Abertas (2026-02-22)
-
-Auditoria técnica completa identificou 18 pontos de melhoria organizados por prioridade (issues #173–#190):
-
-| Prioridade | Issues | Tópicos |
-|---|---|---|
-| **P0 — Crítico** | #173, #174, #175, #176 | Healthchecks Docker, API em 0.0.0.0, portas Frigate, MQTT TLS desativado |
-| **P1 — Alta** | #177, #178, #179, #190 | README.md ausente, UGV/UAV no docker-compose, runbook hardware, SECURITY.md |
-| **P2 — Média** | #180, #181, #182, #183, #184, #185 | Testes frontend, Dependabot, SealedSecrets, ADRs em docs/, runbooks ops |
-| **P3 — Baixa** | #186, #187, #188, #189 | Deps fixadas, CONTRIBUTING, CHANGELOG, SLOs/SLAs |
-
-Ver backlog completo: `tasks/TASKS_BACKLOG.md` (T-069 a T-086).
-
 ## Atualizações recentes (Fev/2026)
 
-- **Red Team Round 2**: 8 novas vulnerabilidades corrigidas (RT-01 a RT-08) via PRs #160–#171.
-- **Firmware e visão reais**: YOLOv8/TFLite ativado (T-035), LoRa failover (T-036), ROS2/Nav2 stack (T-034), ESP32 PID (T-033) — todos mergeados.
-- **Arquitetura de hardware**: UGV (T-031) e UAV (T-032) documentados em `docs/`.
-- Compliance operacional (LGPD, UAV, defesa, hardening físico, rede, integração e Matter/Thread) com runbooks versionados.
-- Pipeline dedicado `compliance-gates.yml` com artifacts e bloqueio de merge.
-- Hardening K8s Zigbee2MQTT: `privileged: true` removido (PR #169).
-- 79 testes passando no backend (em 2026-02-22).
 - Autenticação obrigatória por `X-API-Key`/Bearer na Dashboard API (REST e WebSocket).
+- CI com validação Kubernetes via `kubeconform` (sem dependência de cluster).
+- Workflow Snyk com execução condicional quando `SNYK_TOKEN` não está configurado.
+- Testes backend do dashboard adicionados ao pipeline (`backend-quality`).
+- Observabilidade WebSocket: endpoint `GET /api/services/ws-metrics`.
+- Política de retenção de alertas com script de limpeza (`scripts/cleanup_alerts.py`).
+- Validação automática de links Markdown no CI (`docs-links`).
+- Compliance operacional (LGPD, UAV, defesa, hardening físico, rede, integração e Matter/Thread) com runbooks e templates versionados.
+- Pipeline dedicado `compliance-gates.yml` com artifacts e bloqueio de merge para não conformidades estruturais.
+- Hardening de Kubernetes no Zigbee2MQTT com remoção de `privileged: true` e baseline de segurança de container.
+- Suíte backend executada integralmente em ambiente reprodutível com `.venv` (`79 testes passando` em 2026-02-22).
+- Novos runbooks operacionais publicados: backup/restore PostgreSQL, atualização sem downtime do Home Assistant e transição mock->hardware dos drones.
+- Política de SLO/SLA dos serviços críticos publicada em `docs/SLOS_SLAS_CRITICAL_SERVICES.md`.
+- ADRs 005-010 formalizados em `docs/adr/`.
+- Changelog versionado na raiz do projeto (`CHANGELOG.md`).
+- Estratégia de secrets no Kubernetes com External Secrets em produção (`k8s/overlays/production/external-secrets.yaml`).
 
 ## Documentação no repositório
 
 - `README.md` — visão geral e quickstart
 - `docs/` — arquitetura, hardening, threat model, ADRs
+- `docs/*RUNBOOK*.md` — guias operacionais de manutenção e recuperação
 - `prd/` — Product Requirements Documents
 - `k8s/docs/` — guias de deploy em K3s

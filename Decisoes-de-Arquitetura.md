@@ -206,6 +206,31 @@ Este documento registra as principais decisões de design do projeto, incluindo 
 
 ---
 
+## ADR-011 — Catálogo Dinâmico de Ativos no Dashboard
+
+**Decisão**: Substituir listas hardcoded de sensores/câmeras por um catálogo dinâmico com CRUD, RBAC e trilha de auditoria.
+
+**Contexto**: `SensorGrid.jsx` e `CameraGrid.jsx` tinham listas estáticas. Adicionar novos dispositivos exigia deploy de código e impossibilitava rastreabilidade.
+
+**Solução implementada**:
+- Modelo de dados normalizado (`dashboard.assets` + `asset_credentials` + `asset_audit`) com UUID pk e constraints de tipo/status
+- API CRUD REST (`/api/assets`) com paginação, busca e soft delete
+- RBAC por nível: leitura via `X-API-Key`, escrita via `X-Admin-Key` separado
+- Trilha de auditoria transacional (before/after JSON + actor + IP)
+- Frontend com fallback: SensorGrid/CameraGrid usam catálogo dinâmico, com fallback estático se vazio
+- Migração não-destrutiva: backfill de `device_positions` → `assets`, rollback seguro
+
+**Alternativas descartadas**:
+- Configuração YAML: sem trilha de auditoria, requer deploy
+- Integração direta com HA entity registry: acoplamento forte, não suporta ativos não-HA
+- CRUD no frontend: sem persistência, sem auditoria, sem RBAC
+
+**Issues**: #334–#340 | **PRs**: #341 (DB), #342 (Backend/Security/Audit), #352 (Frontend), #362 (QA/Release)
+
+Ver ADR formal em `docs/adr/011-adoption-assets-catalog.md`.
+
+---
+
 ## Referências
 
 - `docs/MATTER_THREAD_EVALUATION.md` — análise completa Matter/Thread

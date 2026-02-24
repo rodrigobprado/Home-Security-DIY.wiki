@@ -34,7 +34,7 @@ O sistema expõe APIs REST, WebSocket e MQTT para comunicação entre componente
 | Frigate RTSP restream | RTSP | 8554 | Nenhuma (VLAN) |
 | Mosquitto MQTT | TCP | 1883 | Usuário/senha |
 | Zigbee2MQTT REST | HTTP/JSON | 8080 | Nenhuma (VLAN) |
-| Dashboard API | HTTP/JSON | 8000 | `X-API-Key` ou Bearer |
+| Dashboard API | HTTP/JSON | 8000 | `X-API-Key` (operador) + `X-Admin-Key` (admin) |
 
 ---
 
@@ -251,9 +251,12 @@ Usada pelo dashboard para atualizações em tempo real sem polling.
 ## Dashboard API
 
 **Base URL**: `http://<HOST>:8000`
-**Autenticação obrigatória**:
-- `X-API-Key: <DASHBOARD_API_KEY>`
-- ou `Authorization: Bearer <DASHBOARD_API_KEY>`
+**Autenticação**:
+- `X-API-Key: <DASHBOARD_API_KEY>` — operador (todos os GETs e WebSocket)
+- `X-Admin-Key: <DASHBOARD_ADMIN_KEY>` — admin (necessário para CRUD de ativos)
+- Anti-bruteforce: tentativas inválidas são rate-limited por IP (HTTP e WS)
+
+### Endpoints de monitoramento (apenas X-API-Key)
 
 | Método | Rota | Descrição |
 |--------|------|-----------|
@@ -265,21 +268,50 @@ Usada pelo dashboard para atualizações em tempo real sem polling.
 | `GET` | `/api/alerts` | Histórico paginado (PostgreSQL) |
 | `GET` | `/api/services/status` | Health dos serviços |
 | `GET` | `/api/services/ws-metrics` | Métricas operacionais de WebSocket |
-| `GET` | `/api/map/devices` | Posições dos dispositivos no mapa |
+| `GET` | `/api/map/devices` | Posições dos dispositivos (catálogo dinâmico) |
+
+### Catálogo de Ativos (X-API-Key para leitura, X-Admin-Key para escrita)
+
+| Método | Rota | Auth | Descrição |
+|--------|------|------|-----------|
+| `GET` | `/api/assets` | Operador | Lista ativos com paginação e filtros |
+| `GET` | `/api/assets/{id}` | Operador | Detalhes de um ativo |
+| `POST` | `/api/assets` | **Admin** | Cadastrar novo ativo |
+| `PUT` | `/api/assets/{id}` | **Admin** | Atualizar ativo |
+| `DELETE` | `/api/assets/{id}` | **Admin** | Soft-delete (marca `is_active=False`) |
+| `POST` | `/api/assets/{id}/restore` | **Admin** | Reativar ativo desativado |
+
+Tipos de ativo: `sensor`, `camera`, `ugv`, `uav`.
+SensorGrid e CameraGrid no frontend usam o catálogo dinâmico com fallback para listas estáticas.
+
+### Trilha de Auditoria (somente leitura)
+
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| `GET` | `/api/audit` | Registros de auditoria com filtros |
+| `GET` | `/api/audit/export` | Exportar em JSON ou CSV (`?format=json\|csv`) |
 
 ### Exemplos de acesso
 
 ```bash
+# Monitoramento (operador)
 curl -H "X-API-Key: ${DASHBOARD_API_KEY}" \
   http://localhost:8000/api/services/status
-```
 
-```bash
-# WebSocket autenticado por query string
+# Cadastrar ativo (admin)
+curl -X POST http://localhost:8000/api/assets \
+  -H "X-API-Key: ${DASHBOARD_API_KEY}" \
+  -H "X-Admin-Key: ${DASHBOARD_ADMIN_KEY}" \
+  -H "Content-Type: application/json" \
+  -d '{"asset_type":"sensor","name":"Sensor Porta Sala","entity_id":"binary_sensor.porta_sala"}'
+
+# WebSocket autenticado
 ws://localhost:8000/ws?api_key=${DASHBOARD_API_KEY}
 ```
 
-Em ambiente Docker, o frontend injeta `X-API-Key` no proxy Nginx para `/api/*` e `/ws`.
+Em ambiente Docker, o frontend injeta `X-API-Key` no proxy Nginx para `/api/*` e `/ws`. O `X-Admin-Key` é enviado explicitamente pelo cliente nas operações admin.
+
+Runbook de deploy e rollback: [`docs/ASSETS_CATALOG_ROLLOUT_RUNBOOK.md`](https://github.com/rodrigobprado/Home-Security-DIY/blob/main/docs/ASSETS_CATALOG_ROLLOUT_RUNBOOK.md)
 
 ---
 
@@ -307,7 +339,9 @@ Em ambiente Docker, o frontend injeta `X-API-Key` no proxy Nginx para `/api/*` e
 
 ## Referências
 
-- `docs/API_DOCS.md` — fonte principal desta página
+- `docs/API_DOCS.md` — fonte principal desta página (v1.1 — inclui /api/assets e /api/audit)
+- `docs/ASSETS_CATALOG_ROLLOUT_RUNBOOK.md` — runbook de deploy e rollback do catálogo
+- `docs/adr/011-adoption-assets-catalog.md` — ADR do catálogo dinâmico de ativos
 - [Home Assistant REST API](https://developers.home-assistant.io/docs/api/rest)
 - [Home Assistant WebSocket API](https://developers.home-assistant.io/docs/api/websocket)
 - [Frigate HTTP API](https://docs.frigate.video/integrations/api)

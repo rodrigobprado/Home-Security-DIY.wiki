@@ -17,6 +17,51 @@ O dashboard atualiza em tempo real via WebSocket (fan-out do Home Assistant).
 - [ ] Revisar alertas recentes no widget **AlertFeed**
 - [ ] Confirmar câmeras com snapshot atualizado no widget **CameraGrid**
 - [ ] Checar estado do alarme (Alarmo) no widget **AlarmStatus**
+- [ ] Verificar ativos cadastrados em `http://localhost:3000/admin/assets` (requer `X-Admin-Key`)
+
+## Gestão de Ativos (Catálogo Dinâmico)
+
+Sensores, câmeras, UGVs e UAVs são gerenciados via catálogo dinâmico persistido em banco de dados.
+
+### Interface web
+
+Acesse `http://localhost:3000/admin/assets`:
+- Listar, cadastrar, editar e desativar ativos
+- Filtrar por tipo, status ou texto livre
+- Restaurar ativos desativados (soft delete)
+- O campo **Admin Key** é necessário para operações de escrita
+
+### Via API
+
+```bash
+# Listar ativos ativos
+curl -H "X-API-Key: ${DASHBOARD_API_KEY}" \
+  http://localhost:8000/api/assets?is_active=true
+
+# Cadastrar novo sensor
+curl -X POST http://localhost:8000/api/assets \
+  -H "X-API-Key: ${DASHBOARD_API_KEY}" \
+  -H "X-Admin-Key: ${DASHBOARD_ADMIN_KEY}" \
+  -H "Content-Type: application/json" \
+  -d '{"asset_type":"sensor","name":"Sensor Garagem","entity_id":"binary_sensor.garagem","location":"garagem"}'
+
+# Ver trilha de auditoria
+curl -H "X-API-Key: ${DASHBOARD_API_KEY}" \
+  http://localhost:8000/api/audit
+
+# Exportar trilha de auditoria (CSV)
+curl -H "X-API-Key: ${DASHBOARD_API_KEY}" \
+  "http://localhost:8000/api/audit/export?format=csv" -o audit.csv
+```
+
+### Deploy e rollback
+
+Procedimentos completos em `docs/ASSETS_CATALOG_ROLLOUT_RUNBOOK.md`:
+- Fase 1: migração Alembic (`alembic upgrade 20260223_0003`)
+- Fase 2: atualizar container do backend
+- Fase 3: atualizar container do frontend
+- Fase 4: smoke test de fluxo completo
+- Rollback: reverter containers ou fazer downgrade de migração
 
 ## Backup e recuperação
 
